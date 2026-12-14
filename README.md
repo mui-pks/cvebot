@@ -12,3 +12,4 @@ Telegram alerts (CVE, CVSS/KEV/EPSS, PoC links, remediation) for major vulnerabi
 
 The first run seeds KEV silently so you are not flooded with historic entries.
 PoC links are never fetched or executed. Treat them as unverified and use a lab only.
+# cvebot
