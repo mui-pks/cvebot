@@ -38,7 +38,7 @@ def test_nvd_parse():
 
 def test_format_escapes_html():
     out = notify.format_cve("CVE-2025-1", {"summary": "<script>", "kev": True}, 3, ["KEV"], [])
-    assert "&lt;script&gt;" in out and "KEV ✅" in out
+    assert "&lt;script&gt;" in out and "CISA KEV" in out
 
 
 def test_old_cves_ignored():
@@ -47,3 +47,10 @@ def test_old_cves_ignored():
     new = (dt.date.today() - dt.timedelta(days=2)).isoformat()
     assert score.evaluate({"kev": True, "kev_added": old}, [])[0] == 0
     assert score.evaluate({"kev": True, "kev_added": new}, [])[0] == 3
+
+
+def test_title_uses_attack_name():
+    out = notify.format_cve("CVE-2025-1", {"name": "IIS Path Equivalence Vulnerability", "kev": True,
+                                           "epss": 0.55}, 3, ["KEV"], [])
+    assert out.splitlines()[0].endswith("<b>IIS Path Equivalence Vulnerability</b>")
+    assert "EPSS) 55%" in out

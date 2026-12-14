@@ -11,14 +11,17 @@ LEVEL_ICON = {1: "⚠️", 2: "🔶", 3: "🚨"}
 
 def format_cve(cve_id, rec, level, reasons, sources):
     e = lambda x: html.escape(str(x), quote=False)
-    head = [f"{LEVEL_ICON.get(level, '⚠️')} <b>{e(cve_id)}</b>"]
+    icon = LEVEL_ICON.get(level, '⚠️')
+    title = rec.get("name") or (rec.get("summary") or "").split(". ")[0][:120]
+    lines = [f"{icon} <b>{e(title)}</b>" if title else f"{icon} <b>{e(cve_id)}</b>"]
+    head = [e(cve_id)]
     if rec.get("cvss"):
         head.append(f"CVSS {rec['cvss']}")
     if rec.get("kev"):
-        head.append("KEV ✅")
+        head.append("Exploited in the wild (CISA KEV) ✅")
     if rec.get("epss") is not None:
-        head.append(f"EPSS {rec['epss']:.2f}")
-    lines = [" | ".join(head)]
+        head.append(f"Exploit likelihood (EPSS) {rec['epss']:.0%}")
+    lines.append(" | ".join(head))
     if rec.get("product"):
         lines.append(f"<b>Product:</b> {e(rec['product'])}")
     if rec.get("summary"):
