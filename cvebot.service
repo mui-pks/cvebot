@@ -1,0 +1,13 @@
+[Unit]
+Description=cvebot - CVE alerting for IR
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/cvebot
+ExecStart=/opt/cvebot/.venv/bin/python main.py
+Restart=always
+RestartSec=30
+User=cvebot
+
+[Install]
+WantedBy=multi-user.target

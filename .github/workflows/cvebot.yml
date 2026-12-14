@@ -1,0 +1,36 @@
+name: cvebot
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # best effort; GitHub may delay runs by 5-30 min
+  workflow_dispatch:
+concurrency: cvebot
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with:
+          path: cvebot.db
+          key: cvebot-db-${{ github.run_id }}
+          restore-keys: cvebot-db-
+      - run: python main.py --once
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GH_SEARCH_TOKEN }}
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          WATCHLIST: iis,exchange,fortinet,citrix,netscaler,php,sharepoint,ivanti,palo alto,vmware,confluence
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cvebot.db
+          key: cvebot-db-${{ github.run_id }}
