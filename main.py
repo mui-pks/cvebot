@@ -103,17 +103,35 @@ def job_epss(store, dry):
         pipeline.evaluate_and_alert(store, cve_id, dry)
 
 
+def send_recent(store, days, dry, limit=10):
+    """On-demand: alert on KEV entries added in the last `days` days (newest first), ignoring dedupe."""
+    import datetime as _dt
+    cutoff = (_dt.date.today() - _dt.timedelta(days=days)).isoformat()
+    recent = sorted(((f["kev_added"], c, f) for c, f in kev.fetch()
+                     if (f.get("kev_added") or "") >= cutoff), reverse=True)[:limit]
+    notify.send(f"📋 cvebot: {len(recent)} KEV additions in the last {days} days (newest first)", dry)
+    for _, cve_id, fields in recent:
+        store.merge_cve(cve_id, **fields)
+        pipeline.enrich(store, cve_id)
+        pipeline.evaluate_and_alert(store, cve_id, dry, force=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test-message", action="store_true")
+    ap.add_argument("--recent", type=int, metavar="DAYS", help="send recent KEV additions now")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     if args.test_message:
         print("sent" if notify.send("✅ cvebot test message", args.dry_run) else "failed")
         return
     store = Store()
+    if args.recent:
+        _p.SEED_MODE = False
+        send_recent(store, args.recent, args.dry_run)
+        return
     _p.SEED_MODE = store.kv_get("seeded") is None
     if _p.SEED_MODE:
         log.info("first run: seeding silently, no alerts will be sent")

@@ -3,6 +3,14 @@ on:
   schedule:
     - cron: "*/15 * * * *"   # best effort; GitHub may delay runs by 5-30 min
   workflow_dispatch:
+    inputs:
+      test_message:
+        description: "Only send a Telegram test message (skips polling)"
+        type: boolean
+        default: false
+      recent_days:
+        description: "Send KEV additions from the last N days now (e.g. 7). Leave 0 for normal run"
+        default: "0"
 concurrency: cvebot
 jobs:
   run:
@@ -19,7 +27,7 @@ jobs:
           path: cvebot.db
           key: cvebot-db-${{ github.run_id }}
           restore-keys: cvebot-db-
-      - run: python main.py --once
+      - run: python main.py ${{ inputs.test_message && '--test-message' || (inputs.recent_days > 0 && format('--recent {0}', inputs.recent_days) || '--once') }}
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

@@ -33,7 +33,7 @@ def _on_watchlist(rec):
 SEED_MODE = False  # first run: record alert state without sending, so history isn't replayed
 
 
-def evaluate_and_alert(store, cve_id, dry_run=False):
+def evaluate_and_alert(store, cve_id, dry_run=False, force=False):
     rec = store.get_cve(cve_id)
     sources = store.mention_sources(cve_id)
     level, reasons = score.evaluate(rec, sources)
@@ -43,7 +43,7 @@ def evaluate_and_alert(store, cve_id, dry_run=False):
         return False  # CVSS alone is noisy; only alert if it hits your watchlist
     # signature = level + whether PoC/KEV state changed, so new PoC after first alert re-alerts
     sig = level * 10 + (1 if rec.get("poc") else 0) + (2 if rec.get("kev") else 0)
-    if sig <= store.alert_level(cve_id):
+    if not force and sig <= store.alert_level(cve_id):
         return False
     if SEED_MODE:
         store.set_alert_level(cve_id, sig)
