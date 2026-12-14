@@ -1,7 +1,7 @@
 name: cvebot
 on:
   schedule:
-    - cron: "*/15 * * * *"   # best effort; GitHub may delay runs by 5-30 min
+    - cron: "7,22,37,52 * * * *"   # off-peak minutes; GitHub may still delay runs 5-30 min
   workflow_dispatch:
     inputs:
       test_message:
