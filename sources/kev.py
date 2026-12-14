@@ -7,6 +7,7 @@ def fetch():
     for v in get(config.KEV_URL).json().get("vulnerabilities", []):
         yield v["cveID"], dict(
             kev=True,
+            kev_added=v.get("dateAdded"),
             product=f"{v.get('vendorProject', '')} {v.get('product', '')}".strip(),
             summary=v.get("shortDescription"),
             remediation=[v["requiredAction"]] if v.get("requiredAction") else None,

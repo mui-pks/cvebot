@@ -10,6 +10,7 @@ import logging
 import config
 import notify
 import pipeline
+import pipeline as _p
 from sources import epss, kev, rss, social
 from store import Store
 
@@ -113,11 +114,19 @@ def main():
         print("sent" if notify.send("✅ cvebot test message", args.dry_run) else "failed")
         return
     store = Store()
+    _p.SEED_MODE = store.kv_get("seeded") is None
+    if _p.SEED_MODE:
+        log.info("first run: seeding silently, no alerts will be sent")
     jobs = [(job_kev, 15), (job_nvd, 30), (job_news, 15), (job_social, 15), (job_epss, 360)]
     if args.once:
         for fn, _ in jobs:
             fn(store, args.dry_run)
+        store.kv_set("seeded", "1")
         return
+    for fn, _ in jobs:  # loop mode: do the silent seeding pass first
+        fn(store, args.dry_run)
+    store.kv_set("seeded", "1")
+    _p.SEED_MODE = False
     from apscheduler.schedulers.blocking import BlockingScheduler
     sched = BlockingScheduler()
     for fn, minutes in jobs:

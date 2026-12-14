@@ -30,6 +30,9 @@ def _on_watchlist(rec):
     return any(w in text for w in config.WATCHLIST)
 
 
+SEED_MODE = False  # first run: record alert state without sending, so history isn't replayed
+
+
 def evaluate_and_alert(store, cve_id, dry_run=False):
     rec = store.get_cve(cve_id)
     sources = store.mention_sources(cve_id)
@@ -41,6 +44,9 @@ def evaluate_and_alert(store, cve_id, dry_run=False):
     # signature = level + whether PoC/KEV state changed, so new PoC after first alert re-alerts
     sig = level * 10 + (1 if rec.get("poc") else 0) + (2 if rec.get("kev") else 0)
     if sig <= store.alert_level(cve_id):
+        return False
+    if SEED_MODE:
+        store.set_alert_level(cve_id, sig)
         return False
     if notify.send(notify.format_cve(cve_id, rec, level, reasons, sources), dry_run):
         store.set_alert_level(cve_id, sig)

@@ -16,7 +16,7 @@ def parse(item):
             break
     rem = [r["url"] for r in c.get("references", [])
            if {"Patch", "Vendor Advisory", "Mitigation"} & set(r.get("tags", []))]
-    return c["id"], dict(summary=desc, cvss=cvss, remediation=rem)
+    return c["id"], dict(summary=desc, cvss=cvss, remediation=rem, published=c.get("published", "")[:10])
 
 
 def fetch_recent(since_iso):

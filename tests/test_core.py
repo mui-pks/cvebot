@@ -33,9 +33,17 @@ def test_nvd_parse():
     item = {"cve": {"id": "CVE-2025-9", "descriptions": [{"lang": "en", "value": "bad"}],
             "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 9.8}}]},
             "references": [{"url": "http://fix", "tags": ["Patch"]}, {"url": "http://x", "tags": []}]}}
-    assert parse(item) == ("CVE-2025-9", {"summary": "bad", "cvss": 9.8, "remediation": ["http://fix"]})
+    assert parse(item) == ("CVE-2025-9", {"summary": "bad", "cvss": 9.8, "remediation": ["http://fix"], "published": ""})
 
 
 def test_format_escapes_html():
     out = notify.format_cve("CVE-2025-1", {"summary": "<script>", "kev": True}, 3, ["KEV"], [])
     assert "&lt;script&gt;" in out and "KEV ✅" in out
+
+
+def test_old_cves_ignored():
+    import datetime as dt
+    old = (dt.date.today() - dt.timedelta(days=400)).isoformat()
+    new = (dt.date.today() - dt.timedelta(days=2)).isoformat()
+    assert score.evaluate({"kev": True, "kev_added": old}, [])[0] == 0
+    assert score.evaluate({"kev": True, "kev_added": new}, [])[0] == 3

@@ -11,6 +11,7 @@ WATCHLIST = [w.strip().lower() for w in os.getenv("WATCHLIST", "").split(",") if
 MIN_CVSS = float(os.getenv("MIN_CVSS", "9.0"))
 EPSS_THRESHOLD = float(os.getenv("EPSS_THRESHOLD", "0.5"))
 BUZZ_SOURCES = int(os.getenv("BUZZ_SOURCES", "3"))
+MAX_AGE_DAYS = int(os.getenv("MAX_AGE_DAYS", "30"))
 DB_PATH = os.getenv("DB_PATH", "cvebot.db")
 USER_AGENT = "cvebot/0.1 (incident-response alerting)"
 

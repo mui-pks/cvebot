@@ -1,10 +1,26 @@
 """Priority scoring. Level 0 = no alert; higher = more urgent. Re-alert only on escalation."""
+import datetime as dt
+
 import config
+
+
+def age_days(rec):
+    """Days since the newest-known 'became relevant' date (KEV add or NVD publish); None if unknown."""
+    dates = []
+    for k in ("kev_added", "published"):
+        try:
+            dates.append(dt.date.fromisoformat((rec.get(k) or "")[:10]))
+        except ValueError:
+            pass
+    return (dt.date.today() - max(dates)).days if dates else None
 
 
 def evaluate(rec, buzz_sources):
     """Return (level, reasons) for a merged CVE record."""
     reasons, level = [], 0
+    age = age_days(rec)
+    if age is not None and age > config.MAX_AGE_DAYS:
+        return 0, ["too old"]
     if rec.get("kev"):
         level = max(level, 3)
         reasons.append("CISA KEV (actively exploited)")
